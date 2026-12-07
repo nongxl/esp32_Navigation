@@ -269,6 +269,19 @@ object NaviVoice {
         } catch (_: Exception) { utterEnd() }
     }
 
+    /** 立即停止当前播报并清空排队的系统语音，同时归还音频焦点 */
+    fun stop() {
+        pending = null
+        lastText = ""
+        lastAt = 0L
+        try { tts?.stop() } catch (_: Exception) {}
+        main.post {
+            busy = 0
+            releaseAt = 0L
+            abandon()
+        }
+    }
+
     // ---------- v5.1 播报时压低音乐 ----------
 
     /** 系统语音一句念完 */

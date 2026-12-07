@@ -38,11 +38,17 @@ object AlongRouteSearcher {
         val typeCode: String
     )
 
-    private fun specOf(cat: String): CatSpec = when (cat.uppercase()) {
+    fun isValidCategory(cat: String): Boolean = when (cat.trim().uppercase()) {
+        "GAS", "SVC", "REP", "WC" -> true
+        else -> false
+    }
+
+    private fun specOf(cat: String): CatSpec? = when (cat.trim().uppercase()) {
         "SVC" -> CatSpec("SVC", "服务区", RoutePOISearch.RoutePOISearchType.TypeServiceArea, "服务区", "180300")
         "REP" -> CatSpec("REP", "维修点", RoutePOISearch.RoutePOISearchType.TypeMaintenanceStation, "汽车维修", "030000")
         "WC"  -> CatSpec("WC",  "洗手间", RoutePOISearch.RoutePOISearchType.TypeToilet, "公共厕所", "200300")
-        else  -> CatSpec("GAS", "加油站", RoutePOISearch.RoutePOISearchType.TypeGasStation, "加油站", "010100")
+        "GAS" -> CatSpec("GAS", "加油站", RoutePOISearch.RoutePOISearchType.TypeGasStation, "加油站", "010100")
+        else  -> null
     }
 
     fun searchGas(context: Context) = search(context, "GAS")
@@ -51,9 +57,9 @@ object AlongRouteSearcher {
      * 发起顺路/周边设施搜索（GAS / SVC / REP / WC）
      */
     fun search(context: Context, category: String) {
+        val spec = specOf(category) ?: return
         if (isSearching) return
         isSearching = true
-        val spec = specOf(category)
         candidateCat = spec.code
 
         val navi = try { AMapNavi.getInstance(context.applicationContext) } catch (_: Throwable) { null }

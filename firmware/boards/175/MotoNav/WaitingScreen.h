@@ -29,7 +29,7 @@ static inline int getUTF8Width(const char *s) {
 static inline void drawTextUTF8(int x, int y, const char *str, uint16_t color) {
   if (!str || !str[0]) return;
   #if defined(U8G2_FONT_SUPPORT)
-  gfx->setFont(u8g2_font_unifont_h_chinese4);
+  gfx->setFont(u8g2_font_unifont_h_chinese);
   gfx->setUTF8Print(true);
   gfx->setTextSize(1);
   gfx->setTextColor(color);

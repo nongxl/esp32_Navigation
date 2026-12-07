@@ -220,6 +220,7 @@ object NaviBridge {
         listener?.let { old -> try { navi?.removeAMapNaviListener(old) } catch (_: Exception) {} }
         listener=null
         try { navi?.stopNavi() } catch (_: Exception) {}
+        NaviVoice.stop()
         resetState()
         runCatching { com.amap.api.navi.AMapNavi.occupyLocManager() }
         val epoch = arrivalSession.prepare()
@@ -254,6 +255,7 @@ object NaviBridge {
         // stopNavi may synchronously emit onEndEmulatorNavi. Close before asking the SDK to stop.
         arrivalSession.cancel(epoch)
         try { navi?.stopNavi() } catch (_: Exception) {}
+        NaviVoice.stop()
         ShareGuide.stop()                                                        // v4.5
         AlongWeatherMonitor.clearWeather()
         handler.post { if (arrivalSession.isCurrent(epoch)) resetState() }
@@ -283,6 +285,7 @@ object NaviBridge {
         arrivalSession.cancel(arrivalSession.generation())
         endCruiseQuietly()
         try { navi?.stopNavi() } catch (_: Exception) {}
+        NaviVoice.stop()
         ShareGuide.stop()
         RideRecorder.stop()
         routeResults.reset()
@@ -1068,6 +1071,7 @@ object NaviBridge {
             when (method.name) {
                 "onExitPage" -> {
                     arrivalSession.cancel(epoch)
+                    NaviVoice.stop()
                     handler.post { if (arrivalSession.isCurrent(epoch)) resetState() }
                     finish("C", "已退出导航",epoch)
                 }
@@ -1246,6 +1250,7 @@ object NaviBridge {
         if (!cruising) return
         val epoch=arrivalSession.generation()
         endCruiseQuietly()
+        NaviVoice.stop()
         handler.post { if (arrivalSession.isCurrent(epoch)) resetState() }
         BleLink.send("C")
         lastInfo = "巡航已结束"

@@ -432,9 +432,11 @@ object BleLink {
             handler.post { NaviBridge.exitNavi() }
             return
         }
-        if ((p.size >= 2 && p[0] == "Q") || (p.size >= 3 && p[0] == "T" && p[1] == "Q")) {
+        if ((p.size == 3 && p[0] == "T" && p[1] == "Q") || (p.size == 2 && p[0] == "Q" && AlongRouteSearcher.isValidCategory(p[1]))) {
             val cat = if (p[0] == "T") p[2] else p[1]
-            handler.post { appContext?.let { AlongRouteSearcher.search(it, cat) } }
+            if (AlongRouteSearcher.isValidCategory(cat)) {
+                handler.post { appContext?.let { AlongRouteSearcher.search(it, cat) } }
+            }
             return
         }
         if ((p.size >= 2 && p[0] == "QC" && p[1] == "1") || (p.size >= 3 && p[0] == "T" && p[1] == "QC" && p[2] == "1")) {
