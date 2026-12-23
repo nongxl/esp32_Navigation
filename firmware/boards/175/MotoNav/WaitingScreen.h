@@ -182,12 +182,12 @@ static void drawQuickPoiIcon(int cx, int cy, int kind, uint16_t col) {
   }
 }
 
-// 导航/巡航态轻触屏幕空白处浮现的 9 点方向主题收藏按钮
+// 导航/巡航态轻触屏幕空白处浮现的底部主题收藏按钮（与待机界面同位置）
 void drawNavStarButton(unsigned long now) {
   if (!inNav || destSheetOpen || routePickerOpen || callOn || pairOn || arrivedBannerOn) return;
   if (now >= navStarUntil) return;
-  const int btnCX = 52, btnCY = CX;
-  drawThemedFavIcon(btnCX, btnCY, 30, false);
+  const int btnCX = CX, btnCY = 322;
+  drawThemedFavIcon(btnCX, btnCY, 34, false);
 }
 
 static inline int destMaxScrollPx() {
