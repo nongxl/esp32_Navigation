@@ -245,6 +245,56 @@ static inline void drawThemedFavIcon(int cx, int cy, int btnR, bool isHeader = f
   if (!fb) return;
   int tid = styleIdx();
 
+  if (tid == ST_MARAUDER) {
+    // 活点地图主题：古典暗红火漆蜡封徽章（焦茶深底 + 暗金黄铜外环 + 不规则蜡封 + 暖金魔法五角星）
+    if (!isHeader) {
+      drawTranslucentCircle(cx, cy, btnR, 0x28E1, 215);
+      gfx->drawCircle(cx, cy, btnR, 0xCC86);     // 暖黄铜暗金外环
+      gfx->drawCircle(cx, cy, btnR - 1, 0x5A03); // 焦茶内环
+    }
+    float sealR = isHeader ? ((float)btnR * 0.90f) : ((float)btnR * 0.68f);
+    int rPad = (int)ceilf(sealR + 4.0f);
+    int x0 = max(0, cx - rPad), x1 = min(LCD_WIDTH - 1, cx + rPad);
+    int y0 = max(0, cy - rPad), y1 = min(LCD_HEIGHT - 1, cy + rPad);
+    for (int y = y0; y <= y1; y++) {
+      uint16_t *row = fb + y * LCD_WIDTH;
+      float dy = (y + 0.5f) - cy;
+      for (int x = x0; x <= x1; x++) {
+        float dx = (x + 0.5f) - cx;
+        float dist = sqrtf(dx * dx + dy * dy);
+        float ang = atan2f(dy, dx);
+        // 轻微不规则的手工火漆蜡封边缘（7 瓣柔和起伏）
+        float wobble = 1.0f + 0.075f * sinf(ang * 7.0f + 0.6f) + 0.03f * cosf(ang * 13.0f - 0.4f);
+        float effR = sealR * wobble;
+        if (dist > effR + 0.9f) continue;
+        float cov = constrain(effR + 0.5f - dist, 0.0f, 1.0f);
+        float nr = dist / effR;
+        // 浓郁酒红蜡封 -> 中心略亮 -> 外缘深焦红
+        uint16_t col = uiBlend565(0xA9C5, 0x60A2, constrain(nr * nr, 0.0f, 1.0f));
+        if (nr > 0.78f) {
+          col = uiBlend565(col, 0x3821, constrain((nr - 0.78f) / 0.22f, 0.0f, 1.0f));
+        }
+        // 蜡封内压细金凹圈
+        float ringD = fabsf(dist - sealR * 0.70f);
+        if (ringD < 1.1f) {
+          col = uiBlend565(col, 0xCC86, (1.1f - ringD) * 0.65f);
+        }
+        // 左上方轻微暖烛高光
+        float hx = dx + sealR * 0.30f, hy = dy + sealR * 0.32f;
+        float hDist = sqrtf(hx * hx + hy * hy);
+        if (hDist < sealR * 0.42f) {
+          float ha = 1.0f - hDist / (sealR * 0.42f);
+          col = uiBlend565(col, 0xF6D1, ha * ha * 0.32f);
+        }
+        row[x] = uiBlend565(row[x], col, cov);
+      }
+    }
+    // 中心暖金魔法五角星
+    float sr = sealR * 0.46f;
+    drawRockstarStar(cx, cy + 1, sr, sr * 0.42f, 0xF6F3, 0xCC86, isHeader ? 0.5f : 0.7f);
+    return;
+  }
+
   if (tid == ST_DRAGON) {
     // 龙珠雷达：一星珠
     if (!isHeader) {

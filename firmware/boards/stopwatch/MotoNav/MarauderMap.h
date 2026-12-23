@@ -15,27 +15,28 @@
 namespace MarauderMap {
 
 // ---- 调色板常量 (RGB565) ----
-static constexpr uint16_t C_PARCHMENT   = 0xCC2C; // 真实羊皮纸代表中调
-static constexpr uint16_t C_PARCH_LIGHT = 0xDEEE; // 亮羊皮纸
-static constexpr uint16_t C_SHADOW      = 0x9B67; // 纸张阴影/旧边
-static constexpr uint16_t C_INK_DARK    = 0x3922; // #382416 深邃焦茶褐墨水
-static constexpr uint16_t C_INK_MID     = 0x6A65; // #6E4E2E 棕褐墨水
-static constexpr uint16_t C_INK_LIGHT   = 0xAC4A; // #A88856 浅褐陈旧墨痕
-static constexpr uint16_t C_ACCENT      = 0x7964; // #7A2E22 古典暗红蜡封/导航路线
-static constexpr uint16_t C_GOLD        = 0xB467; // #B48C3C 暖金魔法强调
-static constexpr uint16_t C_WATER_BASE  = 0xB46A; // 水浸染湿羊皮纸茶褐底色
-static constexpr uint16_t C_PARK_BASE   = 0xD5AA; // 纯暖麦褐纸色（无绿）
-static constexpr uint16_t C_ROAD_FILL   = 0xDEEE; // 矢量回退亮羊皮纸路芯
-static constexpr uint16_t C_BLDG_FILL   = 0xCE0C; // 建筑平面图基准
-static constexpr uint16_t C_HALO_DAY    = 0xEEB3; // 日间文字暖米黄描边
+// 视觉方向：干净暖米黄羊皮纸 + 焦茶棕黑钢笔墨线 + 暗金黄铜 + 酒红蜡封（避免冷灰/发泥）
+static constexpr uint16_t C_PARCHMENT   = 0xE6D3; // #E8DAB8 干净暖羊皮纸中调
+static constexpr uint16_t C_PARCH_LIGHT = 0xF736; // #F5E8C8 亮象牙羊皮纸
+static constexpr uint16_t C_SHADOW      = 0xB46A; // #B28C56 暖焦茶旧纸边
+static constexpr uint16_t C_INK_DARK    = 0x28E1; // #2C1C0E 深邃焦棕黑钢笔墨水
+static constexpr uint16_t C_INK_MID     = 0x5A03; // #5C401E 古典褐墨水
+static constexpr uint16_t C_INK_LIGHT   = 0xB50B; // #B2A05E 浅褐陈旧墨痕
+static constexpr uint16_t C_ACCENT      = 0x8164; // #822C22 浓郁酒红蜡封/导航路线
+static constexpr uint16_t C_GOLD        = 0xCC86; // #CC9034 暖黄铜暗金魔法强调
+static constexpr uint16_t C_WATER_BASE  = 0xC58D; // 水浸染湿羊皮纸茶褐底色
+static constexpr uint16_t C_PARK_BASE   = 0xE671; // 纯暖麦黄纸色（无绿）
+static constexpr uint16_t C_ROAD_FILL   = 0xF757; // 矢量回退亮象牙羊皮纸路芯
+static constexpr uint16_t C_BLDG_FILL   = 0xDEC0; // 建筑平面图基准（较空地沉一档）
+static constexpr uint16_t C_HALO_DAY    = 0xF757; // 日间文字暖象牙描边
 
 // ---- 夜间「魔杖发光」专属配色 ----
-static constexpr uint16_t C_NIGHT_CENTER = 0xBD4B; // 魔杖照明中心暖羊皮纸基准
-static constexpr uint16_t C_NIGHT_EDGE   = 0x1061; // 魔杖光圈外缘深邃暗褐
-static constexpr uint16_t C_NIGHT_HALO   = 0x20C1; // 夜间文字深褐描边
-static constexpr uint16_t C_NIGHT_TEXT   = 0xE651; // 夜间羊皮纸暖亮字
-static constexpr uint16_t C_NIGHT_ACCENT = 0xA9E4; // 夜间提亮暗红路线
-static constexpr uint16_t C_NIGHT_GLOW   = 0xEE72; // 魔杖中心暖微光
+static constexpr uint16_t C_NIGHT_CENTER = 0xC56C; // 魔杖照明中心暖羊皮纸基准
+static constexpr uint16_t C_NIGHT_EDGE   = 0x1040; // 魔杖光圈外缘深邃暗褐
+static constexpr uint16_t C_NIGHT_HALO   = 0x20A1; // 夜间文字深褐描边
+static constexpr uint16_t C_NIGHT_TEXT   = 0xF6F3; // 夜间羊皮纸暖亮字
+static constexpr uint16_t C_NIGHT_ACCENT = 0xB9E4; // 夜间提亮酒红路线
+static constexpr uint16_t C_NIGHT_GLOW   = 0xF6D1; // 魔杖中心暖烛微光
 
 // ---- 1. 真实羊皮纸内部 SRAM 纹理 (64x64 = 8KB) + 脚印 SRAM (1.15KB) + 径向光照查表 ----
 // 驻留内部高速 SRAM，彻底消除每帧 17 万像素的 PSRAM/Flash 随机读 Cache 抖动！
@@ -47,20 +48,54 @@ static uint8_t dayVignetteLut[256];        // 日间边缘旧纸阴影系数 (0.
 static bool texReady = false;
 
 static inline uint32_t hash2d(int x, int y) {
-  uint32_t h = (uint32_t)(x * 374761393 + y * 668265263);
+  uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u;
   h = (h ^ (h >> 13)) * 1274126177u;
   return h ^ (h >> 16);
 }
 
 static void init() {
   if (texReady) return;
-  // 从 128x128 真实羊皮纸降采样 2x2 到 64x64 高速 SRAM
+  // 从 128x128 羊皮纸素材做 2x2 均值降采样到 64x64 高速 SRAM，
+  // 同时重映射为更干净、温暖的米黄羊皮纸色域，并叠加细腻纸纤维与轻微折痕质感
   for (int y = 0; y < 64; y++) {
     int sy = y << 1;
+    // 淡淡的十字折痕阴影（模拟折叠过的古老羊皮纸）
+    int creaseY = abs(y - 32);
+    float creaseF = (creaseY <= 2) ? (0.94f + creaseY * 0.025f) : 1.0f;
     for (int x = 0; x < 64; x++) {
       int sx = x << 1;
-      uint8_t idx = pgm_read_byte(&MARAUDER_PARCHMENT_IDX[(sy << 7) | sx]);
-      paperSram[(y << 6) | x] = pgm_read_word(&MARAUDER_PARCHMENT_PAL[idx]);
+      int rSum = 0, gSum = 0, bSum = 0;
+      for (int dy = 0; dy < 2; dy++) {
+        for (int dx = 0; dx < 2; dx++) {
+          uint8_t idx = pgm_read_byte(&MARAUDER_PARCHMENT_IDX[((sy + dy) << 7) | (sx + dx)]);
+          uint16_t c = pgm_read_word(&MARAUDER_PARCHMENT_PAL[idx]);
+          rSum += ((c >> 11) & 31);
+          gSum += ((c >> 5) & 63);
+          bSum += (c & 31);
+        }
+      }
+      // 还原为 0..255 亮度参考
+      float lum = ((rSum * 8.22f + gSum * 4.05f + bSum * 8.22f) * 0.25f) / 3.0f;
+      // 拉开并归一化纹理起伏到 [-1, +1]
+      float n = (lum - 178.0f) * 0.022f;
+      if (n < -1.0f) n = -1.0f;
+      if (n > 1.0f)  n = 1.0f;
+
+      // 细腻横向纸纤维微扰
+      float fiber = ((int)(hash2d(x, y >> 1) & 31) - 15) * 0.0045f;
+      int creaseX = abs(x - 32);
+      float cf = creaseF * ((creaseX <= 2) ? (0.95f + creaseX * 0.02f) : 1.0f);
+
+      // 暖米黄象牙羊皮纸基准 #ECDDB8 -> (236, 221, 184)
+      float tone = (1.0f + n * 0.075f + fiber) * cf;
+      int rr = (int)lroundf(238.0f * tone);
+      int gg = (int)lroundf(222.0f * tone);
+      int bb = (int)lroundf(182.0f * tone);
+      if (rr < 0) rr = 0; else if (rr > 255) rr = 255;
+      if (gg < 0) gg = 0; else if (gg > 255) gg = 255;
+      if (bb < 0) bb = 0; else if (bb > 255) bb = 255;
+
+      paperSram[(y << 6) | x] = (uint16_t)(((rr >> 3) << 11) | ((gg >> 2) << 5) | (bb >> 3));
       cloudSram[(y << 6) | x] = pgm_read_byte(&MARAUDER_CLOUD_TEX[(y << 6) | x]);
     }
   }
@@ -77,25 +112,25 @@ static void init() {
 
   for (int i = 0; i < 256; i++) {
     float r = sqrtf((float)(i << 8));
-    // 夜间魔杖发光：中心 68px 内明亮(255)，68..228px 平滑三次方衰减至 36
-    if (r <= 68.0f) {
+    // 夜间魔杖发光：中心 72px 内明亮(255)，72..228px 平滑三次方衰减至 32
+    if (r <= 72.0f) {
       wandLightLut[i] = 255;
     } else if (r >= 228.0f) {
-      wandLightLut[i] = 36;
+      wandLightLut[i] = 32;
     } else {
-      float t = (r - 68.0f) / (228.0f - 68.0f);
+      float t = (r - 72.0f) / (228.0f - 72.0f);
       float s = t * t * (3.0f - 2.0f * t);
-      wandLightLut[i] = (uint8_t)lroundf(255.0f - s * (255.0f - 36.0f));
+      wandLightLut[i] = (uint8_t)lroundf(255.0f - s * (255.0f - 32.0f));
     }
 
-    // 日间旧纸边缘：165px 内保持原色(255)，165..233px 平滑向纸张阴影过渡至 196
-    if (r <= 165.0f) {
+    // 日间旧纸焦边：172px 内保持 100% 干净米黄纸色(255)，172..233px 平滑过渡至暖焦茶旧边(184)
+    if (r <= 172.0f) {
       dayVignetteLut[i] = 255;
     } else if (r >= 233.0f) {
-      dayVignetteLut[i] = 196;
+      dayVignetteLut[i] = 184;
     } else {
-      float t = (r - 165.0f) / (233.0f - 165.0f);
-      dayVignetteLut[i] = (uint8_t)lroundf(255.0f - t * t * (255.0f - 196.0f));
+      float t = (r - 172.0f) / (233.0f - 172.0f);
+      dayVignetteLut[i] = (uint8_t)lroundf(255.0f - t * t * (255.0f - 184.0f));
     }
   }
   texReady = true;
@@ -186,9 +221,9 @@ static inline float routeRevealFrac(uint32_t nowMs) {
 
 // ---- 3. 4 帧踩踏脚印引擎 + 云雾消散 + 静止保留最后两枚 ----
 static constexpr int MAX_PRINTS = 20;
-static constexpr uint32_t PRINT_FRAME_MS = 110;  // 0..440ms 依次播放 4 帧踩踏动画
-static constexpr uint32_t PRINT_HOLD_MS  = 2400;
-static constexpr uint32_t PRINT_LIFE_MS  = 5600;
+static constexpr uint32_t PRINT_FRAME_MS = 55;   // 保持快速利落的 4 帧踩踏展开 (0..220ms)
+static constexpr uint32_t PRINT_HOLD_MS  = 3200; // 保留足够时间形成多枚脚印拖尾
+static constexpr uint32_t PRINT_LIFE_MS  = 7500; // 缓慢云雾消散，呈现清晰的渐隐尾迹
 
 struct Footprint {
   float wx, wy;
@@ -286,7 +321,7 @@ static void updateFootprints(float cx, float cy, float viewHdgDeg, float posKmh,
   if (step > 0.05f) lastMoveMs = nowMs;
 
   float effSc = sc < 0.12f ? 0.12f : sc;
-  float strideM = 17.5f / effSc;
+  float strideM = 18.0f / effSc; // 保持清晰不重叠的步距
   if (posKmh > 35.0f) strideM *= 1.15f;
   if (strideM < 1.8f) strideM = 1.8f;
   if (strideM > 38.0f) strideM = 38.0f;
@@ -306,9 +341,9 @@ static void updateFootprints(float cx, float cy, float viewHdgDeg, float posKmh,
   }
 
   int spawned = 0;
-  float latDistM = 4.2f / effSc;
-  if (latDistM < 0.55f) latDistM = 0.55f;
-  if (latDistM > 8.5f) latDistM = 8.5f;
+  float latDistM = 4.6f / effSc; // 左右脚保持舒适间距
+  if (latDistM < 0.6f) latDistM = 0.6f;
+  if (latDistM > 9.0f) latDistM = 9.0f;
 
   while (fpAccumDist >= strideM && spawned < 2) {
     fpAccumDist -= strideM;
@@ -345,32 +380,58 @@ static inline uint8_t readFootMask(int lr, int frameIdx, int ix, int iy) {
   return (ix & 1) ? (b & 0x0F) : (b >> 4);
 }
 
-// 将单个旋转脚印以 multiply 渗纸融合（支持 4 帧踩踏 + 云雾消散 + Q16 定点增量）
+// 辅助：统一的 2D/3D 俯仰透视参数与局部坐标投影（与 PlayerSprites.h 曲线一致）
+static inline float marauderScaleY(float pitchDeg) {
+  if (pitchDeg >= 88.5f) return 1.0f;
+  float p = constrain(pitchDeg, 20.0f, 88.5f);
+  return 0.45f + 0.55f * sinf(p * 0.0174532925f);
+}
+
+static inline void projectPitchPt(float cx, float cy, float lx, float ly, float pitchDeg,
+                                  float &ox, float &oy, float &persp) {
+  if (pitchDeg >= 88.5f) {
+    ox = cx + lx;
+    oy = cy + ly;
+    persp = 1.0f;
+    return;
+  }
+  float p = constrain(pitchDeg, 20.0f, 88.5f);
+  float tiltT = (90.0f - p) / 70.0f;
+  float scaleY = 0.45f + 0.55f * sinf(p * 0.0174532925f);
+  persp = constrain(1.0f + (ly / 28.0f) * 0.30f * tiltT, 0.65f, 1.35f);
+  ox = cx + lx * persp;
+  oy = cy + ly * scaleY * (1.0f + (ly / 60.0f) * 0.12f * tiltT);
+}
+
+// 将单个旋转脚印以 multiply 渗纸融合（支持 4 帧踩踏 + 云雾消散 + 3D 俯仰压扁 + Q16 定点增量）
 static void stampFootprintFb(uint16_t *fb, int W, int H, float sx, float sy,
                              float relAngleRad, bool isLeft, int frameIdx,
                              uint8_t opacity255, uint8_t cloudFade, float scalePx,
-                             bool night, int lightCx, int lightCy) {
+                             bool night, int lightCx, int lightCy, float pitchDeg = 90.0f) {
   if (opacity255 < 6 || scalePx < 0.35f) return;
   if (frameIdx < 0) frameIdx = 0; else if (frameIdx > 3) frameIdx = 3;
 
+  float ySquash = marauderScaleY(pitchDeg);
   float halfW = 6.0f * scalePx;
   float halfH = 12.0f * scalePx;
-  int rad = (int)ceilf(sqrtf(halfW * halfW + halfH * halfH)) + 1;
-  int x0 = (int)floorf(sx) - rad, x1 = (int)ceilf(sx) + rad;
-  int y0 = (int)floorf(sy) - rad, y1 = (int)ceilf(sy) + rad;
+  int radX = (int)ceilf(sqrtf(halfW * halfW + halfH * halfH)) + 1;
+  int radY = (int)ceilf(radX * ySquash) + 2;
+  int x0 = (int)floorf(sx) - radX, x1 = (int)ceilf(sx) + radX;
+  int y0 = (int)floorf(sy) - radY, y1 = (int)ceilf(sy) + radY;
   if (x1 < 0 || x0 >= W || y1 < 0 || y0 >= H) return;
   if (x0 < 0) x0 = 0; if (x1 >= W) x1 = W - 1;
   if (y0 < 0) y0 = 0; if (y1 >= H) y1 = H - 1;
 
   float cs = cosf(relAngleRad), sn = sinf(relAngleRad);
   float invSc = 1.0f / scalePx;
+  float invSy = 1.0f / (ySquash < 0.35f ? 0.35f : ySquash);
   int32_t dLxdX = (int32_t)lroundf(cs * invSc * 65536.0f);
   int32_t dLydX = (int32_t)lroundf(-sn * invSc * 65536.0f);
-  int32_t dLxdY = (int32_t)lroundf(sn * invSc * 65536.0f);
-  int32_t dLydY = (int32_t)lroundf(cs * invSc * 65536.0f);
+  int32_t dLxdY = (int32_t)lroundf(sn * invSy * invSc * 65536.0f);
+  int32_t dLydY = (int32_t)lroundf(cs * invSy * invSc * 65536.0f);
 
   float rx0 = (x0 + 0.5f) - sx;
-  float ry0 = (y0 + 0.5f) - sy;
+  float ry0 = ((y0 + 0.5f) - sy) * invSy;
   int32_t rowLx = (int32_t)lroundf(((rx0 * cs + ry0 * sn) * invSc + 6.0f) * 65536.0f);
   int32_t rowLy = (int32_t)lroundf(((-rx0 * sn + ry0 * cs) * invSc + 12.0f) * 65536.0f);
 
@@ -415,7 +476,7 @@ static void stampFootprintFb(uint16_t *fb, int W, int H, float sx, float sy,
 
 template<class ProjectFn>
 static void drawFootprintsProjected(uint16_t *fb, int W, int H, float viewHdgDeg,
-                                    float mapPy, bool night, uint32_t nowMs, ProjectFn project) {
+                                    float mapPy, bool night, uint32_t nowMs, float pitchDeg, ProjectFn project) {
   if (!fb) return;
   float viewHdgRad = viewHdgDeg * (float)M_PI / 180.0f;
   int lightCx = W / 2, lightCy = (int)lroundf(mapPy);
@@ -444,35 +505,261 @@ static void drawFootprintsProjected(uint16_t *fb, int W, int H, float viewHdgDeg
 
     float relAngle = wrapRad(fp.hdgRad - viewHdgRad);
     stampFootprintFb(fb, W, H, sx, sy, relAngle, fp.isLeft != 0, frameIdx,
-                     opacity, cloudFade, 1.02f * scaleMul, night, lightCx, lightCy);
+                     opacity, cloudFade, 1.02f * scaleMul, night, lightCx, lightCy, pitchDeg);
   }
 }
 
-// 行进中仅保留极小克制的暗红菱形方向标；静止且无活跃脚印时显示驻足双脚
-static void drawCurrentWalker(uint16_t *fb, int W, int H, float cx, float cy, bool night, uint32_t nowMs) {
+// 辅助：在帧缓冲上绘制带透明度的粗线段（用于飞天扫帚与霍格沃茨无马马车）
+static inline void drawAlphaLineFb(uint16_t *fb, int W, int H, float x0, float y0, float x1, float y1,
+                                   float halfW, uint16_t col, uint8_t alpha) {
+  float dx = x1 - x0, dy = y1 - y0;
+  float len = sqrtf(dx * dx + dy * dy);
+  int steps = max(1, (int)ceilf(len * 1.4f));
+  int rad = (int)ceilf(halfW);
+  for (int i = 0; i <= steps; i++) {
+    float t = (float)i / (float)steps;
+    float px = x0 + dx * t, py = y0 + dy * t;
+    int ix0 = max(0, (int)floorf(px - rad)), ix1 = min(W - 1, (int)ceilf(px + rad));
+    int iy0 = max(0, (int)floorf(py - rad)), iy1 = min(H - 1, (int)ceilf(py + rad));
+    for (int y = iy0; y <= iy1; y++) {
+      uint16_t *row = fb + y * W;
+      float ddy = (y + 0.5f) - py;
+      for (int x = ix0; x <= ix1; x++) {
+        float ddx = (x + 0.5f) - px;
+        float d2 = ddx * ddx + ddy * ddy;
+        if (d2 <= halfW * halfW) {
+          row[x] = mix565(row[x], col, alpha);
+        }
+      }
+    }
+  }
+}
+
+// 辅助：在帧缓冲上绘制带描边的填充圆角矩形（用于马车车厢顶视图）
+static inline void drawAlphaRoundRectFb(uint16_t *fb, int W, int H, float cx, float cy,
+                                        float hw, float hh, float r,
+                                        uint16_t fillCol, uint16_t borderCol, uint8_t alpha) {
+  int x0 = max(0, (int)floorf(cx - hw - 1)), x1 = min(W - 1, (int)ceilf(cx + hw + 1));
+  int y0 = max(0, (int)floorf(cy - hh - 1)), y1 = min(H - 1, (int)ceilf(cy + hh + 1));
+  for (int y = y0; y <= y1; y++) {
+    uint16_t *row = fb + y * W;
+    float py = fabsf((y + 0.5f) - cy);
+    for (int x = x0; x <= x1; x++) {
+      float px = fabsf((x + 0.5f) - cx);
+      float dx = max(px - (hw - r), 0.0f);
+      float dy = max(py - (hh - r), 0.0f);
+      float sd = sqrtf(dx * dx + dy * dy) - r;
+      if (sd > 0.6f) continue;
+      uint16_t c = (sd > -1.4f) ? borderCol : fillCol;
+      row[x] = mix565(row[x], c, alpha);
+    }
+  }
+}
+
+// 辅助：在帧缓冲上绘制带 3D 俯仰透视变形的线段（局部坐标相对于 cx,cy）
+static inline void drawAlphaLinePitchFb(uint16_t *fb, int W, int H, float cx, float cy,
+                                        float lx0, float ly0, float lx1, float ly1,
+                                        float halfW, uint16_t col, uint8_t alpha, float pitchDeg) {
+  float x0, y0, p0, x1, y1, p1;
+  projectPitchPt(cx, cy, lx0, ly0, pitchDeg, x0, y0, p0);
+  projectPitchPt(cx, cy, lx1, ly1, pitchDeg, x1, y1, p1);
+  float avgP = 0.5f * (p0 + p1);
+  drawAlphaLineFb(fb, W, H, x0, y0, x1, y1, halfW * avgP, col, alpha);
+}
+
+// 辅助：在帧缓冲上绘制带 3D 俯仰透视梯形形变的圆角矩形（局部中心 lxCenter, lyCenter）
+static inline void drawAlphaRoundRectPitchFb(uint16_t *fb, int W, int H, float cx, float cy,
+                                             float lxCenter, float lyCenter, float hw, float hh, float r,
+                                             uint16_t fillCol, uint16_t borderCol, uint8_t alpha, float pitchDeg) {
+  if (pitchDeg >= 88.5f) {
+    drawAlphaRoundRectFb(fb, W, H, cx + lxCenter, cy + lyCenter, hw, hh, r, fillCol, borderCol, alpha);
+    return;
+  }
+  float p = constrain(pitchDeg, 20.0f, 88.5f);
+  float tiltT = (90.0f - p) / 70.0f;
+  float scaleY = 0.45f + 0.55f * sinf(p * 0.0174532925f);
+  float tx0, tyTop, pTop, tx1, tyBot, pBot;
+  projectPitchPt(cx, cy, lxCenter, lyCenter - hh - 1.5f, pitchDeg, tx0, tyTop, pTop);
+  projectPitchPt(cx, cy, lxCenter, lyCenter + hh + 1.5f, pitchDeg, tx1, tyBot, pBot);
+  float maxHalfW = hw * pBot + 2.0f;
+  int x0 = max(0, (int)floorf(cx + lxCenter * pBot - maxHalfW));
+  int x1 = min(W - 1, (int)ceilf(cx + lxCenter * pBot + maxHalfW));
+  int y0 = max(0, (int)floorf(tyTop));
+  int y1 = min(H - 1, (int)ceilf(tyBot));
+  for (int y = y0; y <= y1; y++) {
+    uint16_t *row = fb + y * W;
+    // 反算局部 ly
+    float dy = (y + 0.5f) - cy;
+    float approxLy = dy / (scaleY < 0.35f ? 0.35f : scaleY);
+    float ly = dy / (scaleY * (1.0f + (approxLy / 60.0f) * 0.12f * tiltT));
+    float persp = constrain(1.0f + (ly / 28.0f) * 0.30f * tiltT, 0.65f, 1.35f);
+    float py = fabsf(ly - lyCenter);
+    if (py > hh + 1.2f) continue;
+    for (int x = x0; x <= x1; x++) {
+      float lx = ((x + 0.5f) - cx) / persp;
+      float px = fabsf(lx - lxCenter);
+      float dx = max(px - (hw - r), 0.0f);
+      float ddy = max(py - (hh - r), 0.0f);
+      float sd = sqrtf(dx * dx + ddy * ddy) - r;
+      if (sd > 0.6f) continue;
+      uint16_t c = (sd > -1.4f) ? borderCol : fillCol;
+      row[x] = mix565(row[x], c, alpha);
+    }
+  }
+}
+
+// 骑行/摩托模式专属：飞天扫帚（支持 3D 俯仰透视形变）
+static void drawBroomstickFb(uint16_t *fb, int W, int H, float cx, float cy,
+                             bool night, bool moving, uint32_t nowMs, float pitchDeg = 90.0f) {
+  uint16_t woodDark  = night ? 0xD5AA : C_INK_DARK;
+  uint16_t woodMid   = night ? 0xB467 : C_INK_MID;
+  uint16_t twigLight = night ? 0xF6F3 : C_GOLD;
+  uint16_t bindCol   = night ? C_NIGHT_ACCENT : C_ACCENT;
+  uint16_t windCol   = night ? C_NIGHT_GLOW : C_HALO_DAY;
+
+  float sway = moving ? sinf(nowMs * 0.011f) * 2.2f : sinf(nowMs * 0.0025f) * 0.6f;
+
+  // 飞行风痕（移动时从扫帚尾部向后飘散）
+  if (moving) {
+    float p1 = fmodf(nowMs * 0.028f, 14.0f);
+    float p2 = fmodf(nowMs * 0.028f + 7.0f, 14.0f);
+    drawAlphaLinePitchFb(fb, W, H, cx, cy, -7.0f + sway * 0.5f, 20.0f + p1,
+                         -9.0f + sway * 0.8f, 27.0f + p1, 0.9f, windCol, 110, pitchDeg);
+    drawAlphaLinePitchFb(fb, W, H, cx, cy, 6.0f + sway * 0.5f, 19.0f + p2,
+                         8.0f + sway * 0.8f, 26.0f + p2, 0.9f, windCol, 110, pitchDeg);
+    drawAlphaLinePitchFb(fb, W, H, cx, cy, sway * 0.4f, 23.0f + p1 * 0.6f,
+                         sway * 0.6f, 30.0f + p1 * 0.6f, 0.8f, twigLight, 95, pitchDeg);
+  }
+
+  // 尾枝扇形展开（先画底枝，再画亮枝层次）
+  const float tailOffsets[5] = {-7.5f, -3.8f, 0.0f, 3.8f, 7.5f};
+  for (int i = 0; i < 5; i++) {
+    float tipLx = tailOffsets[i] + sway;
+    float tipLy = 21.0f - fabsf(tailOffsets[i]) * 0.35f;
+    drawAlphaLinePitchFb(fb, W, H, cx, cy, 0.0f, 6.0f, tipLx, tipLy, (i == 2) ? 1.8f : 1.5f, woodDark, 235, pitchDeg);
+    drawAlphaLinePitchFb(fb, W, H, cx, cy, 0.0f, 7.0f, tipLx * 0.92f, tipLy - 1.5f, 0.9f,
+                         (i % 2 == 0) ? twigLight : woodMid, 215, pitchDeg);
+  }
+
+  // 扫帚木柄（从前段微微尖锐延伸到尾部）
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, 0.0f, -20.0f, 0.0f, 7.0f, 2.5f, woodDark, 245, pitchDeg);
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, -0.5f, -18.0f, -0.5f, 6.0f, 1.0f, twigLight, 150, pitchDeg);
+  // 扫帚尖端小轮廓
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, 0.0f, -22.0f, 0.0f, -18.0f, 1.5f, woodDark, 235, pitchDeg);
+
+  // 暗红/暗金捆扎环
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, -3.6f, 5.5f, 3.6f, 5.5f, 1.7f, bindCol, 245, pitchDeg);
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, -3.2f, 8.0f, 3.2f, 8.0f, 1.3f, C_GOLD, 235, pitchDeg);
+}
+
+// 驾车模式专属：霍格沃茨无马马车顶视图（绝不画马，支持 3D 俯仰透视形变）
+static void drawThestralCarriageFb(uint16_t *fb, int W, int H, float cx, float cy,
+                                   bool night, bool moving, uint32_t nowMs, float pitchDeg = 90.0f) {
+  uint16_t inkDark  = night ? 0xE651 : C_INK_DARK;
+  uint16_t roofFill = night ? 0x4984 : 0x5A03;
+  uint16_t roofTrim = night ? C_NIGHT_GLOW : C_GOLD;
+  uint16_t wheelCol = night ? 0xF6F3 : C_INK_DARK;
+  uint16_t crestCol = night ? C_NIGHT_ACCENT : C_ACCENT;
+  uint16_t mistCol  = night ? C_NIGHT_GLOW : C_HALO_DAY;
+
+  float bob = moving ? sinf(nowMs * 0.012f) * 0.9f : 0.0f;
+
+  // 前方“看不见的夜骐”疾风微痕（完全留空不画马，仅在移动时于车辕前方泛起两道轻风）
+  if (moving) {
+    float p = fmodf(nowMs * 0.025f, 10.0f);
+    drawAlphaLinePitchFb(fb, W, H, cx, cy, -6.0f, bob - 25.0f - p * 0.4f,
+                         -4.0f, bob - 30.0f - p * 0.4f, 0.8f, mistCol, 85, pitchDeg);
+    drawAlphaLinePitchFb(fb, W, H, cx, cy, 6.0f, bob - 25.0f - p * 0.4f,
+                         4.0f, bob - 30.0f - p * 0.4f, 0.8f, mistCol, 85, pitchDeg);
+  }
+
+  // 两根伸向前方的空车辕（前面留白，体现看不见的夜骐拉车）
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, -4.5f, bob - 10.0f, -5.5f, bob - 23.0f, 1.3f, inkDark, 235, pitchDeg);
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, 4.5f, bob - 10.0f, 5.5f, bob - 23.0f, 1.3f, inkDark, 235, pitchDeg);
+  // 车辕前端细横木
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, -6.5f, bob - 19.5f, 6.5f, bob - 19.5f, 1.1f, roofTrim, 225, pitchDeg);
+
+  // 四只木制车轮（左右对称分布在车厢外侧）
+  const float wheelX = 11.2f;
+  const float frontWY = bob - 6.5f;
+  const float rearWY  = bob + 7.5f;
+  drawAlphaRoundRectPitchFb(fb, W, H, cx, cy, -wheelX, frontWY, 2.0f, 4.0f, 1.2f, wheelCol, inkDark, 240, pitchDeg);
+  drawAlphaRoundRectPitchFb(fb, W, H, cx, cy,  wheelX, frontWY, 2.0f, 4.0f, 1.2f, wheelCol, inkDark, 240, pitchDeg);
+  drawAlphaRoundRectPitchFb(fb, W, H, cx, cy, -wheelX, rearWY,  2.2f, 4.6f, 1.2f, wheelCol, inkDark, 240, pitchDeg);
+  drawAlphaRoundRectPitchFb(fb, W, H, cx, cy,  wheelX, rearWY,  2.2f, 4.6f, 1.2f, wheelCol, inkDark, 240, pitchDeg);
+
+  // 前后车轴细线
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, -wheelX, frontWY, wheelX, frontWY, 0.9f, inkDark, 210, pitchDeg);
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, -wheelX, rearWY,  wheelX, rearWY,  0.9f, inkDark, 210, pitchDeg);
+
+  // 车厢主体（深焦褐圆角木厢 + 暖金描边）
+  drawAlphaRoundRectPitchFb(fb, W, H, cx, cy, 0.0f, bob + 0.5f, 8.8f, 11.8f, 3.2f, roofFill, inkDark, 245, pitchDeg);
+  // 车顶内嵌金边线框
+  drawAlphaRoundRectPitchFb(fb, W, H, cx, cy, 0.0f, bob + 0.5f, 6.2f, 8.8f, 2.0f, roofFill, roofTrim, 220, pitchDeg);
+  // 车顶正中暗红蜡封徽记（呼应霍格沃茨）
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, 0.0f, bob - 2.0f, 0.0f, bob + 3.0f, 2.4f, crestCol, 235, pitchDeg);
+  drawAlphaLinePitchFb(fb, W, H, cx, cy, -2.0f, bob + 0.5f, 2.0f, bob + 0.5f, 1.0f, roofTrim, 230, pitchDeg);
+}
+
+// 活点地图当前位置绘制：步行=脚印+菱形，骑行/摩托=飞天扫帚，驾车=无马马车（夜骐），全部支持 3D 俯仰透视
+static void drawCurrentWalker(uint16_t *fb, int W, int H, float cx, float cy,
+                              bool night, uint32_t nowMs, uint8_t vehicleMode = 3, float speedKmh = 0.0f,
+                              float pitchDeg = 90.0f) {
   if (!fb) return;
+  bool moving = (speedKmh >= 1.5f) || (lastMoveMs && ((nowMs - lastMoveMs) < 1500));
+  float ySquash = marauderScaleY(pitchDeg);
+
+  // 静止回应：在驻足点外泛起一圈克制的暖金呼吸微圈（随俯仰视角压成贴地椭圆）
+  if (!moving) {
+    float phase = 0.5f + 0.5f * sinf(nowMs * 0.0028f);
+    float rr = ((vehicleMode == 3) ? 14.0f : 22.0f) + phase * 6.0f;
+    uint8_t alpha = (uint8_t)lroundf(42.0f + (1.0f - phase) * 58.0f);
+    uint16_t ringCol = night ? C_NIGHT_GLOW : C_GOLD;
+    int icx = (int)lroundf(cx), icy = (int)lroundf(cy);
+    for (int k = 0; k < 28; k++) {
+      float ang = k * (2.0f * (float)M_PI / 28.0f);
+      int rx = icx + (int)lroundf(cosf(ang) * rr);
+      int ry = icy + (int)lroundf(sinf(ang) * rr * ySquash);
+      if ((unsigned)rx < (unsigned)W && (unsigned)ry < (unsigned)H) {
+        fb[ry * W + rx] = mix565(fb[ry * W + rx], ringCol, alpha);
+      }
+    }
+  }
+
+  // 骑行/摩托：飞天扫帚
+  if (vehicleMode == 1 || vehicleMode == 2) {
+    drawBroomstickFb(fb, W, H, cx, cy, night, moving, nowMs, pitchDeg);
+    return;
+  }
+  // 驾车：霍格沃茨无马马车（看不见的夜骐拉车，绝不画马）
+  if (vehicleMode == 0) {
+    drawThestralCarriageFb(fb, W, H, cx, cy, night, moving, nowMs, pitchDeg);
+    return;
+  }
+
+  // 步行：静止且无活跃脚印时显示驻足双脚 + 小暗红菱形方向标（均贴地透视）
   bool anyVisible = false;
   for (int i = 0; i < MAX_PRINTS; i++) {
     if (prints[i].active) { anyVisible = true; break; }
   }
-  bool moving = lastMoveMs && ((nowMs - lastMoveMs) < 1500);
   if (!moving && !anyVisible) {
     int lightCx = (int)lroundf(cx), lightCy = (int)lroundf(cy);
-    stampFootprintFb(fb, W, H, cx - 6.0f, cy - 2.0f, -0.08f, true,  3, 185, 0, 1.0f, night, lightCx, lightCy);
-    stampFootprintFb(fb, W, H, cx + 6.0f, cy + 3.0f,  0.08f, false, 3, 185, 0, 1.0f, night, lightCx, lightCy);
+    stampFootprintFb(fb, W, H, cx - 6.0f, cy - 2.0f * ySquash, -0.08f, true,  3, 185, 0, 1.0f, night, lightCx, lightCy, pitchDeg);
+    stampFootprintFb(fb, W, H, cx + 6.0f, cy + 3.0f * ySquash,  0.08f, false, 3, 185, 0, 1.0f, night, lightCx, lightCy, pitchDeg);
   }
 
   uint16_t pinCol = night ? C_NIGHT_ACCENT : C_ACCENT;
   uint16_t rimCol = night ? C_NIGHT_GLOW : C_HALO_DAY;
   int px = (int)lroundf(cx), py = (int)lroundf(cy);
-  for (int dy = -5; dy <= 5; dy++) {
-    int hw = 5 - abs(dy);
+  int dyMax = max(3, (int)lroundf(5.0f * ySquash));
+  for (int dy = -dyMax; dy <= dyMax; dy++) {
+    int hw = (int)lroundf(5.0f * (1.0f - (float)abs(dy) / (float)(dyMax + 0.01f)));
     int y = py + dy;
     if ((unsigned)y >= (unsigned)H) continue;
     for (int dx = -hw; dx <= hw; dx++) {
       int x = px + dx;
       if ((unsigned)x >= (unsigned)W) continue;
-      bool edge = (abs(dx) == hw || abs(dy) == 5);
+      bool edge = (abs(dx) == hw || abs(dy) == dyMax);
       fb[y * W + x] = edge ? rimCol : pinCol;
     }
   }
@@ -525,6 +812,66 @@ static void drawCompassNorth(Graphics *g, int cxScreen, float hdgDeg, bool night
   g->fillTriangle(x1, y1, xl, yl, xr, yr, night ? C_INK_MID : C_INK_DARK);
   g->drawTriangle(x0, y0, xl, yl, xr, yr, rim);
   g->fillCircle((int)lroundf(nx), (int)lroundf(ny), 2, night ? C_NIGHT_GLOW : C_GOLD);
+}
+
+// 古典黄铜星象外框（借鉴 exploration-atlas gilded-atlas-frame，极低开销）
+template<class Graphics>
+static void drawAtlasFrame(Graphics *g, int cxScreen, float hdgDeg, bool night) {
+  uint16_t outerCol = night ? C_INK_MID : C_INK_DARK;
+  uint16_t brassCol = night ? C_GOLD    : C_GOLD;
+  uint16_t tickCol  = night ? 0x9C65    : C_INK_MID;
+  // 双层细制图环
+  g->drawCircle(cxScreen, cxScreen, 226, outerCol);
+  g->drawCircle(cxScreen, cxScreen, 219, brassCol);
+  // 随航向轻旋的刻度与星象菱标
+  float baseRad = -hdgDeg * (float)M_PI / 180.0f;
+  for (int i = 0; i < 24; i++) {
+    float a = baseRad + i * (2.0f * (float)M_PI / 24.0f);
+    float ca = cosf(a), sa = sinf(a);
+    bool isCardinal = (i % 6) == 0;
+    bool isMajor    = (i % 3) == 0;
+    int r0 = isCardinal ? 211 : (isMajor ? 214 : 217);
+    int r1 = 225;
+    int x0 = cxScreen + (int)lroundf(sa * r0);
+    int y0 = cxScreen - (int)lroundf(ca * r0);
+    int x1 = cxScreen + (int)lroundf(sa * r1);
+    int y1 = cxScreen - (int)lroundf(ca * r1);
+    g->drawLine(x0, y0, x1, y1, isMajor ? brassCol : tickCol);
+    if (isCardinal && i != 0) {
+      // 四方小黄铜菱形星标（0° 位置留给手绘北向罗盘）
+      int sx = cxScreen + (int)lroundf(sa * 212.0f);
+      int sy = cxScreen - (int)lroundf(ca * 212.0f);
+      g->fillCircle(sx, sy, 2, brassCol);
+    }
+  }
+}
+
+// 弱 GPS 信号时在圆屏边缘聚拢柔和魔法烟雾（不遮住地图中心目标与按钮）
+static void drawWeakSignalMist(uint16_t *fb, int W, int H, bool night, uint32_t nowMs) {
+  if (!fb) return;
+  const int C = W / 2;
+  const int drift = (int)(nowMs >> 7);
+  uint16_t mistCol = night ? 0x39A6 : 0xF757;
+  for (int y = 0; y < H - 1; y += 2) {
+    int dy = y - C;
+    int dy2 = dy * dy;
+    uint16_t *row0 = fb + y * W;
+    uint16_t *row1 = row0 + W;
+    for (int x = 0; x < W - 1; x += 2) {
+      int dx = x - C;
+      int d2 = dx * dx + dy2;
+      if (d2 < 176 * 176 || d2 > 232 * 232) continue;
+      uint8_t cld = sampleCloud((x >> 2) + drift, (y >> 2) - (drift >> 1));
+      int ring = (d2 - 176 * 176) >> 8; // 0..90
+      uint32_t a = (uint32_t)((cld * ring) >> 8);
+      if (a > 125) a = 125;
+      if (a < 8) continue;
+      row0[x]     = mix565(row0[x], mistCol, a);
+      row0[x + 1] = mix565(row0[x + 1], mistCol, a);
+      row1[x]     = mix565(row1[x], mistCol, a);
+      row1[x + 1] = mix565(row1[x + 1], mistCol, a);
+    }
+  }
 }
 
 // 魔雾散开显现转场 (1500ms, 2x2 块处理)：墨水从真实空白羊皮纸中如魔雾散开般浮现

@@ -1126,37 +1126,37 @@ void rasterMarauderRows(int y0, int y1, int step) {
         iR = iD = idx;
       }
 
-      uint32_t gray = 224;
+      uint32_t gray = 248;
       if (idx == 1) {
         int edgeCnt = (iR != 1) + (iD != 1);
         if (edgeCnt > 0) {
-          uint32_t mod = (uint32_t)((wu ^ (wv * 3)) & 31);
-          gray = (uint32_t)(162 - edgeCnt * 14 + (mod >> 1));
+          uint32_t mod = (uint32_t)((wu ^ (wv * 3)) & 15);
+          gray = (uint32_t)(122 - edgeCnt * 22 + (mod >> 1)); // 清晰焦棕钢笔道路边线
         } else {
-          gray = 255;
+          gray = 255; // 亮羊皮纸路芯
         }
       } else if (idx >= 4 && idx <= 7) {
         bool isOutline = (idx == 5 || idx == 7 || iR < 4 || iD < 4);
         if (isOutline) {
-          gray = 134;
+          gray = 98; // 建筑蚀刻轮廓线
         } else if (drawHatch && (((wu + wv) & 5) == 0)) {
-          gray = 170;
+          gray = 156; // 手绘斜排线阴影
         } else {
-          gray = 204;
+          gray = 218; // 比空地沉一档的屋顶底色
         }
       } else if (idx == 3) {
         // 水域：水浸染羊皮纸效果（干湿交界茶渍水痕边 + 低频受潮晕染）
         bool tideline = (iR != 3 || iD != 3);
         if (tideline) {
-          gray = 152;
+          gray = 118;
         } else {
           uint8_t cld = cSram[(((wv >> 1) & 63) << 6) | ((wu >> 1) & 63)];
-          gray = (uint32_t)(178 + (cld >> 3)); // 178..210 柔和受潮水渍晕染
+          gray = (uint32_t)(192 + (cld >> 3)); // 192..224 柔和受潮水渍晕染
         }
       } else if (idx == 2) {
         // 公园/林地：无绿纯羊皮纸同色系 + 稀疏深褐手绘小点
         int gx = wu & 15, gy = wv & 15;
-        gray = ((gx == 7 && gy == 7) || (gx == 8 && gy == 8)) ? 166 : 214;
+        gray = ((gx == 7 && gy == 7) || (gx == 8 && gy == 8)) ? 152 : 234;
       }
 
       uint16_t col = MarauderMap::multiply565(paper, gray);
@@ -1189,7 +1189,7 @@ void marauderFillPaperRows(int y0, int y1, int step) {
     uint16_t *row = fb + y * LCD_WIDTH;
     for (int x = xa; x <= xb; x++, U += DU, V += DV) {
       uint16_t paper = pSram[(((V >> 17) & 63) << 6) | ((U >> 17) & 63)];
-      uint16_t p = MarauderMap::multiply565(paper, 232);
+      uint16_t p = MarauderMap::multiply565(paper, 248);
       row[x] = MarauderMap::applyLightAtPixel(p, x, y, CX, lcy, night, breath);
     }
   }
@@ -2477,7 +2477,7 @@ void mapFillPoly(const float *xs, const float *ys, int n, uint16_t c) {
 void drawPlayer(float cx, float cy, float pitchDeg = 90.0f) {
   if (styleIdx() == ST_MARAUDER) {
     uint16_t *fb = gfx->getFramebuffer();
-    if (fb) { MarauderMap::drawCurrentWalker(fb, LCD_WIDTH, LCD_HEIGHT, cx, cy, nightOn, millis()); return; }
+    if (fb) { MarauderMap::drawCurrentWalker(fb, LCD_WIDTH, LCD_HEIGHT, cx, cy, nightOn, millis(), navVehicleMode, speedKmh, pitchDeg); return; }
   }
   float lonG = (LeanAngleMeter::available && LeanAngleMeter::calibrated) ? LeanAngleMeter::gLongitudinal : NAN;
   float leanDeg = (LeanAngleMeter::available && LeanAngleMeter::calibrated) ? LeanAngleMeter::leanAngle : NAN;
@@ -3780,26 +3780,32 @@ void drawMapFrame() {
   if (is3d) drawBuildings3D();
   profMark(2);
   if (marauder) {
-    MarauderMap::updateFootprints(cx, cy, viewHdg, posKmh, sc, posFrame, gpsWeak, t, posAt);
-    if (is3d) {
-      MarauderMap::drawFootprintsProjected(gfx->getFramebuffer(), LCD_WIDTH, LCD_HEIGHT, viewHdg, effectiveMapPy, nightOn, t,
-        [&](float wx, float wy, float &sx, float &sy, float &scaleMul) -> bool {
-          float s = 1.0f;
-          if (!cam3d.projectWorld(wx, wy, 0.0f, sx, sy, s)) return false;
-          scaleMul = constrain(s / fmaxf(sc, 0.1f), 0.45f, 1.35f);
-          return true;
-        });
+    if (navVehicleMode == 3) {
+      // 仅步行导航显示并更新加速交替的魔法脚印；骑行=飞天扫帚、驾车=无马马车
+      MarauderMap::updateFootprints(cx, cy, viewHdg, posKmh, sc, posFrame, gpsWeak, t, posAt);
+      if (is3d) {
+        MarauderMap::drawFootprintsProjected(gfx->getFramebuffer(), LCD_WIDTH, LCD_HEIGHT, viewHdg, effectiveMapPy, nightOn, t, viewPitch,
+          [&](float wx, float wy, float &sx, float &sy, float &scaleMul) -> bool {
+            float s = 1.0f;
+            if (!cam3d.projectWorld(wx, wy, 0.0f, sx, sy, s)) return false;
+            scaleMul = constrain(s / fmaxf(sc, 0.1f), 0.45f, 1.35f);
+            return true;
+          });
+      } else {
+        MarauderMap::drawFootprintsProjected(gfx->getFramebuffer(), LCD_WIDTH, LCD_HEIGHT, viewHdg, effectiveMapPy, nightOn, t, 90.0f,
+          [&](float wx, float wy, float &sx, float &sy, float &scaleMul) -> bool {
+            float dx = wx - cx, dy = wy - cy;
+            sx = CX + sc * (dx * cs - dy * sn);
+            sy = effectiveMapPy - sc * (dx * sn + dy * cs);
+            scaleMul = 1.0f;
+            return true;
+          });
+      }
+      if (MarauderMap::hasActiveFootprints()) navDirty = true;
     } else {
-      MarauderMap::drawFootprintsProjected(gfx->getFramebuffer(), LCD_WIDTH, LCD_HEIGHT, viewHdg, effectiveMapPy, nightOn, t,
-        [&](float wx, float wy, float &sx, float &sy, float &scaleMul) -> bool {
-          float dx = wx - cx, dy = wy - cy;
-          sx = CX + sc * (dx * cs - dy * sn);
-          sy = effectiveMapPy - sc * (dx * sn + dy * cs);
-          scaleMul = 1.0f;
-          return true;
-        });
+      // 骑行/驾车移动时持续刷新风痕动画
+      if (speedKmh >= 1.5f) navDirty = true;
     }
-    if (MarauderMap::hasActiveFootprints()) navDirty = true;
   }
   obsN = 0;                                             // v3.8 占位框从头登记
   if (dragon) {
@@ -3824,7 +3830,13 @@ void drawMapFrame() {
   // v7.13 去除暗角/雷达边缘压暗，充分利用圆形屏幕显示空间
   profMark(4);
   if (styleIdx() == ST_COMPASS) drawCompassRose(viewHdg);   // v6.1 罗盘刻度
-  else if (!dragon) drawNorth(viewHdg);                              // v2.9 北向标记
+  else if (!dragon) {
+    if (marauder) {
+      if (gpsWeak) MarauderMap::drawWeakSignalMist(gfx->getFramebuffer(), LCD_WIDTH, LCD_HEIGHT, nightOn, t);
+      MarauderMap::drawAtlasFrame(gfx, CX, viewHdg, nightOn);
+    }
+    drawNorth(viewHdg);                              // v2.9 北向标记
+  }
   if (!dragon && !cleanOn) drawCamIcons(cx, cy, sc, cs, sn);       // v3.8 电子眼图标（v4.9 清爽模式不画）
   profMark(5);
   unsigned long tMapDone = millis();                   // v2.6 统计：画地图用时

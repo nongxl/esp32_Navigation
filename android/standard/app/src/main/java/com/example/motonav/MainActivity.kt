@@ -415,9 +415,13 @@ class MainActivity : AppCompatActivity() {
         card.addView(planRow, lpMatch(bottom = 10))
 
         directRouteMode = LocalRouting.normalize(getSharedPreferences("motonav", MODE_PRIVATE).getInt("direct_route_mode", LocalRouting.DRIVE))
+        NaviBridge.directRouteMode = directRouteMode
+        NaviBridge.syncVehicleMode()
         card.addView(segmented(listOf(LocalRouting.DRIVE to "驾车", LocalRouting.BICYCLE to "骑行", LocalRouting.WALK to "步行"), { directRouteMode }) {
             directRouteMode = it
             getSharedPreferences("motonav", MODE_PRIVATE).edit().putInt("direct_route_mode", it).apply()
+            NaviBridge.directRouteMode = it
+            NaviBridge.syncVehicleMode()
         }, lpMatch(top = 4))
         card.addView(label("选择出行模式并输入目的地，立即规划路线", 12f, SUB).apply { setPadding(0, dp(6), 0, dp(10)) })
         card.addView(label("去哪儿", 17f, TEXT, bold = true).apply { setPadding(0, 0, 0, dp(12)) })
@@ -1112,7 +1116,7 @@ class MainActivity : AppCompatActivity() {
 
         // 标题
         root.addView(label("小地图风格", 22f, TEXT, bold = true))
-        root.addView(label("四种独立风格。下图为示意，原版保留高德默认颜色和标注；圆屏需更新配套固件。", 12f, SUB).apply {
+        root.addView(label("五种独立风格。下图为示意，原版保留高德默认颜色和标注；圆屏需更新配套固件。", 12f, SUB).apply {
             setPadding(0, dp(4), 0, dp(12))
         })
         // 卡片网格（两列）

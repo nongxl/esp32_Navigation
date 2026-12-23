@@ -45,6 +45,8 @@ object ScreenRoutePlanner {
             .edit()
             .putInt("direct_route_mode", normalized)
             .apply()
+        NaviBridge.directRouteMode = normalized
+        NaviBridge.syncVehicleMode()
         if (!destLat.isFinite() || !destLng.isFinite() || (destLat == 0.0 && destLng == 0.0)) {
             BleLink.send("#RP,ERR,请先选择目的地")
             return

@@ -227,6 +227,8 @@ object NaviBridge {
         else -> PlayerIconAnimator.MODE_CAR
     }
 
+    fun isActive(): Boolean = active
+
     fun syncVehicleMode() {
         BleLink.send("#M,${currentVehicleMode()}")
     }

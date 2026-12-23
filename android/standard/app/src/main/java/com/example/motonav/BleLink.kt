@@ -626,6 +626,11 @@ object BleLink {
         MusicBridge.refresh(true)
         syncClock(true)
         Brightness.forceSync()
+        if (!NaviBridge.isActive()) {
+            appContext?.getSharedPreferences("motonav", Context.MODE_PRIVATE)?.let { prefs ->
+                NaviBridge.directRouteMode = LocalRouting.normalize(prefs.getInt("direct_route_mode", LocalRouting.DRIVE))
+            }
+        }
         NaviBridge.syncVehicleMode()
         MapFeeder.onLinkReady()            // v2.0 地图块和路线重发
     }

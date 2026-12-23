@@ -674,6 +674,14 @@ void loop() {
   static bool wasMap = false;
   bool mapNow = inNav && mapModeActive();
   if (mapNow != wasMap) { wasMap = mapNow; navDirty = true; }   // 进出地图模式时整帧重画
+  static bool wasMarauderMapScreen = false;
+  bool marauderMapScreenNow = mapNow && page == 0;
+  if (marauderMapScreenNow && !wasMarauderMapScreen && styleIdx() == ST_MARAUDER) {
+    MarauderMap::onEnterTheme(millis());
+    MarauderMap::triggerRouteReveal(millis());
+    navDirty = true;
+  }
+  wasMarauderMapScreen = marauderMapScreenNow;
   if (mapNow && !destSheetOpen && !routePickerOpen) navDirty = true;
 
   touchPoll();                                         // v5.2 按住接听 / v5.3 滑动换页
