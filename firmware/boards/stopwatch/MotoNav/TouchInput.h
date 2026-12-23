@@ -689,6 +689,7 @@ void touchPoll() {
             CompanionMode::startVibration(55, 22);
             destScrollOffset = 0;
             destSheetOpen = true;
+            destBgSynced = false;
             navStarUntil = 0;
             if (bleConnected) pendingEvt = "T,DEST_Q";
             navDirty = true;
