@@ -954,11 +954,12 @@ object BleLink {
                     }
                 }
 
-                // 3. 检查大块底图/路线通道（低优先级）
-                val nextBulk = bulkQ.firstOrNull()
+                // 3. 检查大块底图/路线通道（按优先级出队：路线 > 3D楼块 > 底图/其他，同优先级严格 FIFO）
+                val nextBulkIdx = selectNextBulkIndex()
+                val nextBulk = if (nextBulkIdx >= 0) bulkQ.elementAt(nextBulkIdx) else null
                 if (nextBulk != null) {
                     if (writeNow(nextBulk.data)) {
-                        bulkQ.removeFirst()
+                        removeBulkAt(nextBulkIdx)
                         inFlight++
                         writeStartedAt = now()
                         lastWriteAt = writeStartedAt
@@ -984,6 +985,41 @@ object BleLink {
                 // 所有通道均空闲
                 break
             }
+        }
+    }
+
+    private fun bulkPriority(type: Int): Int = when (type) {
+        2 -> 0          // TYPE_ROUTE：导航路线最高优先
+        1, 3, 4 -> 1    // TYPE_CHUNK / TYPE_RASTER / TYPE_GHOST：底图与原路线
+        7 -> 3          // TYPE_BLD3D：3D 楼块最低优先（锦上添花，不影响正常导航与播放器）
+        else -> 2       // 封面 / 实景图等其他大块数据
+    }
+
+    private fun selectNextBulkIndex(): Int {
+        if (bulkQ.isEmpty()) return -1
+        var bestIdx = 0
+        var bestPrio = Int.MAX_VALUE
+        var idx = 0
+        for (pkt in bulkQ) {
+            val p = bulkPriority(pkt.type)
+            if (p < bestPrio) {
+                bestPrio = p
+                bestIdx = idx
+                if (p == 0) break
+            }
+            idx++
+        }
+        return bestIdx
+    }
+
+    private fun removeBulkAt(index: Int) {
+        if (index == 0) { bulkQ.removeFirst(); return }
+        val it = bulkQ.iterator()
+        var i = 0
+        while (it.hasNext()) {
+            it.next()
+            if (i == index) { it.remove(); return }
+            i++
         }
     }
 

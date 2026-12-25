@@ -638,7 +638,7 @@ object MapFeeder {
                     val bld3d = res.bld3dBytes
                     if (bld3d != null) {
                         handler.post {
-                            if (serial != requestSerial || routeOnly()) return@post
+                            if (routeOnly() || src != source) return@post
                             bld3dId = (bld3dId + 1) and 0xFF
                             bld3dBytes = bld3d
                             bld3dAcked = false
@@ -704,7 +704,7 @@ object MapFeeder {
                                 routeXY = lastRouteXY,
                                 onBuildings3DReady = { bldData ->
                                     handler.post {
-                                        if (serial != requestSerial || routeOnly()) return@post
+                                        if (routeOnly() || src != source) return@post
                                         bld3dId = (bld3dId + 1) and 0xFF
                                         bld3dBytes = bldData
                                         bld3dAcked = false

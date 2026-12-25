@@ -61,7 +61,7 @@ void setCrossActive(bool on) {
   crossTargetProg = on ? 1.0f : 0.0f;
   crossAnimAt = millis();
 }
-#define BLD3D_MAX_BYTES (32 * 1024)
+#define BLD3D_MAX_BYTES (64 * 1024)
 void map3dInit();
 void parseBld3D(const uint8_t *p, uint32_t len);
 void raster3DRows(int y0, int y1, int);
